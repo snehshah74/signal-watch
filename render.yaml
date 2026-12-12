@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: noetive-heartbeat
+    name: source-heartbeat
     runtime: node
     plan: free
     buildCommand: npm run build

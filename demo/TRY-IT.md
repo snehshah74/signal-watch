@@ -1,6 +1,6 @@
-# Try it: Source heartbeat (Noetive)
+# Try it: Source heartbeat
 
-Live page: https://noetive-signal-watch.snehshah74.workers.dev
+Live page: the address of your deployed Worker
 
 Demo file: readings-demo.csv
 
