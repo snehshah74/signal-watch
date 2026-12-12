@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Source heartbeat</title>
+<style>
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-condensed-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-condensed-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-condensed-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:PlexM;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:PlexM;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500}
+:root{--paper:#FFFDFC;--grid:#F6D9D9;--grid2:#FBEAEA;--ink:#1A1A1F;--ink2:#53535E;--ink3:#8A8A96;--line:#E8CFCF;--red:#CF2531;--amb:#BC6D00;--ok:#13705F;--ui:Plex,system-ui,sans-serif;--mono:PlexM,ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:400 17px/1.45 var(--ui);background-color:var(--paper);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:10px 10px,10px 10px,50px 50px,50px 50px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.page{max-width:1180px;margin:0 auto;padding:28px 24px 56px}
+h1{font:600 clamp(28px,4vw,44px)/1.05 var(--ui);letter-spacing:-.02em;margin:0 0 6px;max-width:700px}.sub{font:400 13px var(--mono);color:var(--ink2);margin:0 0 20px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.chip{background:var(--paper);border:1px solid var(--ink);padding:8px 12px;min-width:150px}.chip b{display:block;font:500 22px/1.1 var(--mono)}.chip span{font-size:13.5px;color:var(--ink2)}.chip.bad b{color:var(--red)}
+.board{background:var(--paper);border:1px solid var(--ink)}.hd,.src{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,2.3fr) minmax(140px,1.2fr);gap:14px;padding:10px 14px;align-items:center}.hd{font:500 12px var(--mono);color:var(--ink3);border-bottom:1px solid var(--ink)}
+.src{border-top:1px solid var(--line);width:100%;text-align:left;background:transparent;border-left:0;border-right:0;border-bottom:0;cursor:pointer}.src:first-of-type{border-top:0}.src:hover{background:#FFF6F6}.src[aria-expanded=true]{background:#FFF1F1}
+.nm b{display:block;font-weight:600;font-size:16px}.nm small{font:400 12px var(--mono);color:var(--ink3)}
+.strip{display:block;width:100%;height:36px}.st{font-size:14.5px}.st b{display:block;font-weight:600}.st.silent b,.st.stuck b{color:var(--red)}.st.thin b,.st.patchy b{color:var(--amb)}.st.ok b{color:var(--ok)}.st small{color:var(--ink2);font-size:13px}
+.det{padding:14px 18px 18px;border-top:1px solid var(--line);background:#FFF6F6}.det h3{margin:0 0 4px;font-size:18px}.det .what{margin:0 0 10px}.det .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}@media(max-width:800px){.det .wrap{grid-template-columns:1fr}}
+.spark{width:100%;height:90px;display:block;background:var(--paper);border:1px solid var(--line)}.acts{margin:0;padding:0;list-style:none}.acts li{padding:4px 0}.msg{font:400 13px/1.5 var(--mono);background:var(--paper);border:1px solid var(--line);padding:10px;white-space:pre-wrap;margin:8px 0}
+.btn{height:38px;padding:0 14px;border:1px solid var(--ink);background:var(--paper)}.btn.pri{background:var(--ink);color:#fff}.btn:disabled{opacity:.5}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:22px}@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--ink);padding:16px 18px}.card h2{margin:0 0 2px;font-size:20px;font-weight:600}.card .s{margin:0 0 10px;color:var(--ink2);font-size:14.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text],input[type=password]{height:38px;border:1px solid var(--ink);background:#fff;padding:0 10px;min-width:0;flex:1 1 160px}
+.agentmsg{display:none;margin-top:8px;background:#FBE0E0;color:#7A1018;padding:8px 12px;font-size:14.5px}
+#steps{list-style:none;margin:10px 0 0;padding:0;color:var(--ink2);font-size:14px}#steps li{padding:2px 0 2px 16px;position:relative}#steps li:before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:var(--ink)}
+.planout{display:none;margin-top:12px;border:1px solid var(--ink);padding:12px 14px;font-size:15.5px}.planout ol{margin:6px 0;padding-left:20px}.planout li{margin:4px 0}
+details.conn{margin-top:10px;color:var(--ink2);font-size:14px}details.conn summary{cursor:pointer}details .row{margin-top:8px}.small{font-size:13px;color:var(--ink3)}
+textarea{width:100%;height:80px;background:#fff;border:1px solid var(--ink);font:12px var(--mono);padding:8px}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);padding:8px 14px;border-top:1px solid var(--line)}.legend i{display:inline-block;width:10px;height:10px;margin-right:6px}
+@media(max-width:700px){.hd{display:none}.src{grid-template-columns:1fr;gap:6px}.page{padding:18px 14px 40px}}
+</style></head><body><div class="page">
+<h1>Which sources have gone quiet?</h1><p class="sub" id="sub"></p>
+<div class="sum" id="sum"></div>
+<div class="board"><div class="hd"><span>Source</span><span>Readings per hour, last 48 hours</span><span>Status</span></div><div id="board"></div><div class="legend"><span><i style="background:#1A1A1F"></i>normal</span><span><i style="background:#BC6D00"></i>fewer than usual</span><span><i style="background:#CF2531"></i>none</span></div></div>
+<div class="cols">
+ <div class="card"><h2>Ask the agent</h2><p class="s" id="amode"></p>
+  <div class="row"><input type="text" id="q" placeholder="Ask about these sources" aria-label="Question for the agent"></div>
+  <div class="row" style="margin-top:8px"><input type="password" id="code" placeholder="Access code" aria-label="Access code" autocomplete="off" style="display:none"><button class="btn pri" id="plan">Order the fixes</button></div>
+  <div class="agentmsg" id="amsg"></div><ul id="steps"></ul><div class="planout" id="planout"></div>
+  <details class="conn"><summary>Connect an agent backend</summary><div class="row"><input type="text" id="apiurl" placeholder="https://your-backend.example" aria-label="Backend address"><button class="btn" id="conbtn">Connect</button></div></details>
+  <p class="small" style="margin-top:10px">The agent reads each source with tools. It can only name sources the rules flagged and pick actions from a fixed list, and more serious issues always come first. All figures come from the server's own calculation.</p></div>
+ <div class="card"><h2>Use your own readings</h2><p class="s">Paste readings with a source name and a timestamp. Optional: value, kind (pod or feed), feeds. The latest reading sets "now".</p><textarea id="csv" placeholder="source,timestamp,value,kind,feeds" aria-label="Readings"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="load">Load readings</button><button class="btn" id="reset">Back to sample</button><span class="small" id="upmsg"></span></div></div>
+</div></div>
+<script src="config.js"></script>
+<script>
+/*BUNDLE*/
+const D=DOMAIN,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let events,A,open=null,api='';
+const ago=m=>m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' d';
+function load(ev){events=ev;A=D.analyze(events);open=A.problems[0]?A.problems[0].name:null;$('planout').style.display='none';$('steps').innerHTML='';paint()}
+function stripSvg(s){const W=480,H=36,bw=W/48;let o='<svg class="strip" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Readings per hour for '+esc(s.name)+'">';
+ s.bins.forEach((b,i)=>{const r=Math.min(b.ratio,1),h=b.count===0?H:Math.max(r*H,3),col=b.count===0?'#CF2531':r<.6?'#BC6D00':'#1A1A1F',y=b.count===0?0:H-h;o+=b.count===0?'<rect x="'+(i*bw+.5)+'" y="'+(H-4)+'" width="'+(bw-1)+'" height="4" fill="#CF2531"/>':'<rect x="'+(i*bw+.5)+'" y="'+y+'" width="'+(bw-1)+'" height="'+h+'" fill="'+col+'"/>'});return o+'</svg>'}
+function spark(s){const v=s.values;if(v.length<2)return'';const mn=Math.min(...v),mx=Math.max(...v),W=400,H=90,r=mx-mn||1,pts=v.map((x,i)=>(i/(v.length-1)*W).toFixed(1)+','+(H-8-(x-mn)/r*(H-16)).toFixed(1)).join(' ');return'<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Last readings"><polyline fill="none" stroke="#1A1A1F" stroke-width="1.6" points="'+pts+'"/></svg>'}
+function paint(){const n=A.sources.length;
+ $('sub').textContent='Latest reading: '+(A.now/60).toFixed(1)+' hours into the data · '+n+' sources watched';
+ $('sum').innerHTML='<div class="chip'+(A.problems.length?' bad':'')+'"><b>'+A.problems.length+' of '+n+'</b><span>sources need a look</span></div>'+A.feeds.map(f=>'<div class="chip'+(f.bad?' bad':'')+'"><b>'+f.bad+' of '+f.total+'</b><span>sources behind '+esc(f.name.toLowerCase())+' have a problem</span></div>').join('');
+ $('board').innerHTML=A.sources.map(s=>{const o=open===s.name;return'<button class="src" data-n="'+esc(s.name)+'" aria-expanded="'+o+'"><div class="nm"><b>'+esc(s.name)+'</b><small>'+(s.kind==='pod'?'sensor pod':'partner feed')+(s.feeds?' · feeds '+esc(s.feeds.toLowerCase()):'')+'</small></div>'+stripSvg(s)+'<div class="st '+s.issue+'"><b>'+esc(s.label)+'</b><small>'+(s.issue==='silent'?'last reading '+ago(s.lastAgo)+' ago':s.issue==='ok'?'last reading '+ago(s.lastAgo)+' ago':esc(D.describe(s)))+'</small></div></button>'+(o?detail(s):'')}).join('');
+ document.querySelectorAll('.src').forEach(b=>b.onclick=()=>{open=open===b.dataset.n?null:b.dataset.n;paint()});
+ document.querySelectorAll('.cp').forEach(b=>b.onclick=()=>{try{navigator.clipboard.writeText(b.dataset.t)}catch(e){};b.textContent='Copied'})}
+function detail(s){const acts=D.actionsFor(s),act=(planAct&&planAct[s.name])||acts[0]||'',msg=s.issue==='ok'?'':D.message(s,act);
+ return'<div class="det"><h3>'+esc(s.name)+'</h3><p class="what">'+esc(D.describe(s))+(s.feeds?' It feeds the '+esc(s.feeds.toLowerCase())+'.':'')+'</p><div class="wrap"><div>'+spark(s)+'</div><div>'+(acts.length?'<b>Next step</b><ul class="acts">'+acts.map(a=>'<li>'+(a===act?'<b>'+esc(a)+'</b>':esc(a))+'</li>').join('')+'</ul><div class="msg">'+esc(msg)+'</div><button class="btn cp" data-t="'+esc(msg)+'">Copy message</button>':'<p>Nothing to do.</p>')+'</div></div></div>'}
+let planAct=null;
+async function setApi(u){api=(u||'').replace(/\/+$/,'');$('apiurl').value=api;const a=$('amode');if(!api){a.textContent='Rule-based in your browser. Connect a backend and an AI agent orders the fixes.';$('code').style.display='none';return}
+ try{const j=await(await fetch(api+'/api/agent')).json();$('code').style.display=j.needsCode?'':'none';a.textContent=j.enabled?'AI agent on ('+j.provider+', '+j.model+'). It reads each source with tools.':'Backend connected, but no model key is set there. You get the rule-based order.'}catch(e){a.textContent='Could not reach that backend. Check the address.'}}
+$('conbtn').onclick=()=>{const u=$('apiurl').value.trim();try{localStorage.setItem('nh_api',u)}catch(e){}setApi(u)};
+function rows(){return events.map(e=>[e.src,e.kind,e.t,e.v,e.feeds])}
+function planPaint(P){let h='';if(P.answer)h+='<div><b>Answer:</b> '+esc(P.answer)+'</div>';if(P.summary)h+='<div style="margin-top:6px">'+esc(P.summary)+'</div>';
+ h+=P.items.length?'<ol>'+P.items.map(i=>'<li><b>'+esc(i.source)+'</b>: '+esc(i.label.toLowerCase())+'. '+esc(i.action)+(i.alsoBad?'. '+i.alsoBad+' other source'+(i.alsoBad>1?'s':'')+' behind the '+esc(i.feeds.toLowerCase())+' also '+(i.alsoBad>1?'have':'has')+' a problem':'')+'.</li>').join('')+'</ol>':'<div>Every source looks healthy.</div>';
+ const el=$("planout");el.innerHTML=h;el.style.display='block';planAct={};P.items.forEach(i=>planAct[i.source]=i.action);if(P.items[0]){open=P.items[0].source}paint()}
+$('plan').onclick=async()=>{const msg=$('amsg');msg.style.display='none';$('steps').innerHTML='';$('planout').style.display='none';
+ if(!api){planPaint(AGENT.basePlan({events,rules:A}));msg.textContent='This is the rule-based order. Connect an agent backend to have an AI agent check it.';msg.style.display='block';return}
+ $('plan').disabled=true;$('plan').textContent='Reading sources…';
+ try{const r=await fetch(api+'/api/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({events:rows(),question:$('q').value,code:$('code').value})}),j=await r.json();
+  if(!r.ok){msg.textContent=r.status===401?'Wrong or missing access code.':(j.error||'The backend refused the request.');msg.style.display='block'}
+  else{$('steps').innerHTML=(j.trace||[]).map(s=>'<li>'+esc(s.note)+'</li>').join('');planPaint(j.plan);if(j.error){msg.textContent=j.error+' Showing the rule-based order.';msg.style.display='block'}}
+ }catch(e){msg.textContent='Could not reach the backend.';msg.style.display='block'}
+ $('plan').disabled=false;$('plan').textContent='Order the fixes'};
+$('load').onclick=()=>{const u=D.parseEvents($('csv').value);if(u.error){$('upmsg').textContent=u.error;return}planAct=null;load(u.events);$('upmsg').textContent='Loaded '+u.events.length+' readings from '+u.sources+' sources'+(u.skipped?', skipped '+u.skipped:'')+'.'};
+$('reset').onclick=()=>{planAct=null;load(D.makeSample());$('upmsg').textContent=''};
+(function init(){let u=(window.APP_CONFIG&&window.APP_CONFIG.apiBase)||'';try{const q=new URLSearchParams(location.search).get('api');if(q){u=q;localStorage.setItem('nh_api',q)}else if(!u)u=localStorage.getItem('nh_api')||''}catch(e){}setApi(u);load(D.makeSample())})();
+</script></body></html>
