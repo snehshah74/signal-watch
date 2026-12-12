@@ -1,4 +1,4 @@
-name = "noetive-heartbeat"
+name = "noetive-signal-watch"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 [assets]
